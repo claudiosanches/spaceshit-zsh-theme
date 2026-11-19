@@ -54,19 +54,22 @@ SPACESHIT_LAST_DURATION=""
 
 _spaceshit_format_duration() {
     local elapsed="${1:-0}"
-    local -i mins=$(( elapsed / 60 ))
+    local -i total=$(( elapsed )) days hours mins
     local secs duration
     local format="${SPACESHIT_TIMER_FORMAT:-%d}"
 
     (( elapsed < 1 )) && return
 
-    secs=$(printf "%.${SPACESHIT_TIMER_PRECISION:-1}f" "$(( elapsed - (mins * 60) ))")
+    days=$(( total / 86400 ))
+    hours=$(( total % 86400 / 3600 ))
+    mins=$(( total % 3600 / 60 ))
+    secs=$(printf "%.${SPACESHIT_TIMER_PRECISION:-1}f" "$(( elapsed - total + total % 60 ))")
 
-    if (( mins > 0 )); then
-        duration="${mins}m ${secs}s"
-    else
-        duration="${secs}s"
-    fi
+    # Once a larger unit is shown, keep every smaller one.
+    (( days )) && duration+="${days}d "
+    (( days || hours )) && duration+="${hours}h "
+    (( days || hours || mins )) && duration+="${mins}m "
+    duration+="${secs}s"
 
     print -r -- " ${SPACESHIT_TEXT_COLOR}took${SPACESHIT_RESET_COLOR} ${SPACESHIT_TIMER_COLOR}${format//\%d/${duration}}${SPACESHIT_RESET_COLOR}"
 }
